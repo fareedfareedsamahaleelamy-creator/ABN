@@ -1,0 +1,6 @@
+{
+  "name": "EBN MASR PERFUMES – عطور ابن مصر",
+  "description": "متجر عطور ابن مصر الفاخر - العطور الأصلية ومحاكاة الأوريجينال بأسعار واضحة وتصميم أسود وذهبي وعاجي، مع سلة مشتريات وطلب مباشر عبر واتساب ولوحة إدارة آمنة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
