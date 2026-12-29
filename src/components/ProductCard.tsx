@@ -7,6 +7,7 @@ import {
   buildProductOrderMessage,
   copyTextToClipboard,
   isSafeMediaUrl,
+  resolveAssetUrl,
 } from '../types';
 import { TikTokIcon } from './TikTokButton';
 
@@ -81,7 +82,7 @@ export function ProductCard({
         {resolvedImageUrl && !imgError ? (
           <>
             <img
-              src={resolvedImageUrl}
+              src={resolveAssetUrl(resolvedImageUrl)}
               alt={isSimulated ? `زجاجة عطور ابن مصر - ${product.nameAr}` : product.nameAr}
               referrerPolicy="no-referrer"
               loading="lazy"
@@ -120,7 +121,7 @@ export function ProductCard({
             <span className="inline-flex items-center gap-1.5 min-w-0">
               {!isSimulated && (
                 <img
-                  src={STORE_ASSETS.brandBottle}
+                  src={resolveAssetUrl(STORE_ASSETS.brandBottle)}
                   alt="هوية عطور ابن مصر"
                   className="w-5 h-5 rounded-sm object-cover object-center border border-[#c9a24b]/45 shrink-0"
                 />

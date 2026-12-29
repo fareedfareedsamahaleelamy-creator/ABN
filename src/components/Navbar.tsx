@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Menu, Search, ShieldCheck, ShoppingBag, X } from 'lucide-react';
 import type { Product } from '../types';
-import { STORE_ASSETS, STORE_CONTACT } from '../types';
+import { STORE_ASSETS, STORE_CONTACT, resolveAssetUrl } from '../types';
 
 export type NavTarget = 'home' | 'all' | 'originals' | 'simulated' | 'contact';
 
@@ -93,7 +93,7 @@ export function Navbar({
           >
             <span className="w-10 h-10 rounded-md overflow-hidden border border-[#c9a24b]/55 bg-[#0b0b0d] shrink-0 shadow-[0_2px_10px_rgba(201,162,75,0.25)]">
               <img
-                src={STORE_ASSETS.brandBottle}
+                src={resolveAssetUrl(STORE_ASSETS.brandBottle)}
                 alt={`هوية ${STORE_CONTACT.brandAr}`}
                 className="w-full h-full object-cover object-center"
               />
@@ -216,7 +216,7 @@ export function Navbar({
               <div className="flex items-center gap-3">
                 <span className="w-9 h-9 rounded-md overflow-hidden border border-[#c9a24b]/50 bg-[#0b0b0d] shrink-0">
                   <img
-                    src={STORE_ASSETS.brandBottle}
+                    src={resolveAssetUrl(STORE_ASSETS.brandBottle)}
                     alt={`هوية ${STORE_CONTACT.brandAr}`}
                     className="w-full h-full object-cover object-center"
                   />

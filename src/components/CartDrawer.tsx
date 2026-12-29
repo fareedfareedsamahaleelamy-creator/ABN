@@ -11,9 +11,11 @@ import type { CartItem, Order, PerfumeSize } from '../types';
 import {
   STORE_ASSETS,
   STORE_CONTACT,
+  apiUrl,
   buildOrderMessage,
   copyTextToClipboard,
   isSafeMediaUrl,
+  resolveAssetUrl,
 } from '../types';
 import { TikTokIcon } from './TikTokButton';
 
@@ -93,7 +95,7 @@ export function CartDrawer({
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/orders', {
+      const res = await fetch(apiUrl('/api/orders'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -108,6 +110,13 @@ export function CartDrawer({
           })),
         }),
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setError(
+          'تسجيل الطلبات داخل الموقع غير مفعّل على الاستضافة الثابتة حاليًا. يمكنك إرسال طلبك مباشرة عبر زر «المحادثة عبر TikTok».'
+        );
+        return;
+      }
       const data = (await res.json()) as { order?: Order; error?: string };
       if (!res.ok || !data.order) {
         setError(data.error || 'تعذر تسجيل الطلب. يرجى المحاولة مرة أخرى.');
@@ -122,7 +131,7 @@ export function CartDrawer({
       setCustomerAddress('');
       setNotes('');
     } catch {
-      setError('تعذر الاتصال بالخادم. يرجى المحاولة مرة أخرى.');
+      setError('تعذر الاتصال بالخادم. يرجى المحاولة مرة أخرى أو إرسال الطلب عبر TikTok.');
     } finally {
       setSubmitting(false);
     }
@@ -349,7 +358,7 @@ export function CartDrawer({
             <div className="h-full flex flex-col items-center justify-center text-center gap-4 py-16">
               <div className="w-24 h-20 rounded-xl overflow-hidden border border-[#c9a24b]/40 bg-[#0b0b0d] shadow-lg">
                 <img
-                  src={STORE_ASSETS.brandBottle}
+                  src={resolveAssetUrl(STORE_ASSETS.brandBottle)}
                   alt="هوية عطور ابن مصر"
                   className="w-full h-full object-cover object-center"
                 />
@@ -393,7 +402,7 @@ export function CartDrawer({
                     <div className="w-20 h-16 rounded-lg bg-[#0d0d11] overflow-hidden border border-[#c9a24b]/25 flex items-center justify-center shrink-0">
                       {imgSrc && (
                         <img
-                          src={imgSrc}
+                          src={resolveAssetUrl(imgSrc)}
                           alt={item.nameAr}
                           referrerPolicy="no-referrer"
                           className={

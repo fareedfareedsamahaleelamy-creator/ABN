@@ -31,9 +31,11 @@ import {
   ORDER_STATUS_LABELS,
   STORE_ASSETS,
   STORE_CONTACT,
+  apiUrl,
   buildOrderMessage,
   copyTextToClipboard,
   isSafeMediaUrl,
+  resolveAssetUrl,
 } from '../types';
 import { TikTokIcon } from './TikTokButton';
 import { AdminOverviewSection, AdminSecurityLogsSection } from './AdminAnalyticsView';
@@ -99,6 +101,7 @@ export function AdminDashboard({
   const [ownerEmailDisplay, setOwnerEmailDisplay] = useState('');
   const [adminStatus, setAdminStatus] = useState<AdminStatus | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
+  const [staticHostMode, setStaticHostMode] = useState(false);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -149,14 +152,21 @@ export function AdminDashboard({
 
   const fetchAdminStatus = useCallback(async () => {
     setLoadingStatus(true);
+    setAuthError('');
     try {
-      const res = await fetch('/api/admin/status');
-      if (res.ok) {
-        const data = (await res.json()) as AdminStatus;
-        setAdminStatus(data);
+      const res = await fetch(apiUrl('/api/admin/status'));
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        setStaticHostMode(true);
+        setAdminStatus(null);
+        return;
       }
+      const data = (await res.json()) as AdminStatus;
+      setStaticHostMode(false);
+      setAdminStatus(data);
     } catch {
-      setAuthError('تعذر التحقق من حالة الخادم.');
+      setStaticHostMode(true);
+      setAdminStatus(null);
     } finally {
       setLoadingStatus(false);
     }
@@ -168,7 +178,7 @@ export function AdminDashboard({
       setLoadingAnalytics(true);
       try {
         const res = await fetch(
-          `/api/admin/analytics?range=${encodeURIComponent(selectedRange)}`,
+          apiUrl(`/api/admin/analytics?range=${encodeURIComponent(selectedRange)}`),
           { headers: authHeaders() }
         );
         if (res.status === 401) {
@@ -194,7 +204,7 @@ export function AdminDashboard({
     if (!token) return;
     setLoadingOrders(true);
     try {
-      const res = await fetch('/api/orders', { headers: authHeaders() });
+      const res = await fetch(apiUrl('/api/orders'), { headers: authHeaders() });
       if (res.status === 401) {
         setToken(null);
         return;
@@ -253,7 +263,7 @@ export function AdminDashboard({
     }
     setAuthBusy(true);
     try {
-      const res = await fetch('/api/admin/setup', {
+      const res = await fetch(apiUrl('/api/admin/setup'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: cleanedEmail, password }),
@@ -291,7 +301,7 @@ export function AdminDashboard({
     }
     setAuthBusy(true);
     try {
-      const res = await fetch('/api/admin/login', {
+      const res = await fetch(apiUrl('/api/admin/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: cleanedEmail, password }),
@@ -315,7 +325,7 @@ export function AdminDashboard({
   const handleLogout = async () => {
     try {
       if (token) {
-        await fetch('/api/admin/logout', { method: 'POST', headers: authHeaders() });
+        await fetch(apiUrl('/api/admin/logout'), { method: 'POST', headers: authHeaders() });
       }
     } finally {
       setToken(null);
@@ -367,7 +377,7 @@ export function AdminDashboard({
         reader.readAsDataURL(file);
       });
 
-      const res = await fetch('/api/uploads', {
+      const res = await fetch(apiUrl('/api/uploads'), {
         method: 'POST',
         headers: authHeaders(),
         body: JSON.stringify({
@@ -412,9 +422,11 @@ export function AdminDashboard({
         featured: editingProduct.featured,
       };
 
-      const url = editingProduct.id
-        ? `/api/products/${encodeURIComponent(editingProduct.id)}`
-        : '/api/products';
+      const url = apiUrl(
+        editingProduct.id
+          ? `/api/products/${encodeURIComponent(editingProduct.id)}`
+          : '/api/products'
+      );
       const method = editingProduct.id ? 'PUT' : 'POST';
 
       const res = await fetch(url, {
@@ -442,7 +454,7 @@ export function AdminDashboard({
   };
 
   const handleDeleteProduct = async (product: Product) => {
-    const res = await fetch(`/api/products/${encodeURIComponent(product.id)}`, {
+    const res = await fetch(apiUrl(`/api/products/${encodeURIComponent(product.id)}`), {
       method: 'DELETE',
       headers: authHeaders(),
     });
@@ -460,7 +472,7 @@ export function AdminDashboard({
   };
 
   const handleUpdateOrderStatus = async (orderId: string, status: OrderStatus) => {
-    const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
+    const res = await fetch(apiUrl(`/api/orders/${encodeURIComponent(orderId)}`), {
       method: 'PATCH',
       headers: authHeaders(),
       body: JSON.stringify({ status }),
@@ -479,7 +491,7 @@ export function AdminDashboard({
   };
 
   const handleDeleteOrder = async (orderId: string) => {
-    const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
+    const res = await fetch(apiUrl(`/api/orders/${encodeURIComponent(orderId)}`), {
       method: 'DELETE',
       headers: authHeaders(),
     });
@@ -499,7 +511,7 @@ export function AdminDashboard({
     if (!catNameAr.trim()) return;
     setSavingCat(true);
     try {
-      const res = await fetch('/api/categories', {
+      const res = await fetch(apiUrl('/api/categories'), {
         method: 'POST',
         headers: authHeaders(),
         body: JSON.stringify({
@@ -528,7 +540,7 @@ export function AdminDashboard({
   };
 
   const handleDeleteCategory = async (cat: Category) => {
-    const res = await fetch(`/api/categories/${encodeURIComponent(cat.id)}`, {
+    const res = await fetch(apiUrl(`/api/categories/${encodeURIComponent(cat.id)}`), {
       method: 'DELETE',
       headers: authHeaders(),
     });
@@ -542,7 +554,7 @@ export function AdminDashboard({
   };
 
   const handleExportJson = async () => {
-    const res = await fetch('/api/products/export', { headers: authHeaders() });
+    const res = await fetch(apiUrl('/api/products/export'), { headers: authHeaders() });
     if (!res.ok) {
       showToast('err', 'تعذر تصدير البيانات.');
       return;
@@ -595,7 +607,7 @@ export function AdminDashboard({
         showToast('err', 'صيغة الملف غير صحيحة. يجب أن يحتوي على قائمة products.');
         return;
       }
-      const res = await fetch('/api/products/import', {
+      const res = await fetch(apiUrl('/api/products/import'), {
         method: 'POST',
         headers: authHeaders(),
         body: JSON.stringify({ products: incomingProducts, mode: importMode }),
@@ -656,7 +668,7 @@ export function AdminDashboard({
           <div className="flex items-center gap-3">
             <span className="w-9 h-9 rounded-md overflow-hidden border border-[#c9a24b]/50 bg-[#0b0b0d] shrink-0">
               <img
-                src={STORE_ASSETS.brandBottle}
+                src={resolveAssetUrl(STORE_ASSETS.brandBottle)}
                 alt={STORE_CONTACT.brandAr}
                 className="w-full h-full object-cover"
               />
@@ -690,6 +702,36 @@ export function AdminDashboard({
           <div className="relative w-full max-w-md bg-[#121216] border border-[#c9a24b]/30 rounded-2xl p-6 sm:p-9 shadow-[0_24px_64px_rgba(0,0,0,0.72)]">
             {loadingStatus ? (
               <div className="py-10 text-center text-sm text-[#b8ae9c]">جاري التحقق من حالة الأمان...</div>
+            ) : staticHostMode ? (
+              <div className="space-y-5 text-center py-2">
+                <div className="w-12 h-12 mx-auto rounded-full bg-[#c9a24b]/12 border border-[#c9a24b]/40 inline-flex items-center justify-center text-[#e0be6f]">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div className="space-y-2">
+                  <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#f7f3ea]">
+                    لوحة الإدارة تحتاج إلى خادم الخلفية
+                  </h1>
+                  <p className="text-xs sm:text-sm text-[#c8c0b0] leading-relaxed">
+                    عرض جميع منتجات المتجر والأقسام والأسعار يعمل حاليًا بشكل طبيعي على هذه النسخة الثابتة. أما تسجيل الدخول إلى لوحة الإدارة، وتعديل المنتجات، واستقبال الطلبات، والإحصائيات فتتطلب تشغيل خادم Node.js (<span dir="ltr">server.ts</span>) أو ضبط رابط الخادم عبر <span dir="ltr">VITE_API_BASE_URL</span>.
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2.5 justify-center pt-1">
+                  <button
+                    type="button"
+                    onClick={() => void fetchAdminStatus()}
+                    className="px-5 py-2.5 rounded-lg bg-[#c9a24b] hover:bg-[#e0be6f] text-[#0b0b0d] font-bold text-sm transition-colors"
+                  >
+                    إعادة التحقق
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onExitToStore}
+                    className="px-5 py-2.5 rounded-lg border border-[#c9a24b]/35 text-[#e0be6f] hover:bg-[#c9a24b]/10 text-sm font-medium transition-colors"
+                  >
+                    العودة للمتجر
+                  </button>
+                </div>
+              </div>
             ) : adminStatus?.needsSetup ? (
               <form onSubmit={handleSetup} className="space-y-5">
                 <div className="text-center space-y-2">
@@ -846,7 +888,7 @@ export function AdminDashboard({
         <div className="h-18 px-5 flex items-center gap-3 border-b border-[#c9a24b]/18">
           <span className="w-10 h-10 rounded-md overflow-hidden border border-[#c9a24b]/50 bg-[#0b0b0d] shrink-0">
             <img
-              src={STORE_ASSETS.brandBottle}
+              src={resolveAssetUrl(STORE_ASSETS.brandBottle)}
               alt={STORE_CONTACT.brandAr}
               className="w-full h-full object-cover"
             />
@@ -1396,7 +1438,7 @@ export function AdminDashboard({
                       {editingProduct.imageUrl && isSafeMediaUrl(editingProduct.imageUrl) && (
                         <div className="mt-2 h-20 w-24 rounded-lg bg-[#0b0b0d] border border-[#c9a24b]/25 overflow-hidden flex items-center justify-center">
                           <img
-                            src={editingProduct.imageUrl}
+                            src={resolveAssetUrl(editingProduct.imageUrl)}
                             alt="معاينة"
                             referrerPolicy="no-referrer"
                             className={

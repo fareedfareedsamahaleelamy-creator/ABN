@@ -224,6 +224,35 @@ export function isSafeMediaUrl(url: string): boolean {
   }
 }
 
+export function apiUrl(path: string): string {
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  const base = String((import.meta as { env?: Record<string, string> }).env?.VITE_API_BASE_URL || '')
+    .trim()
+    .replace(/\/+$/, '');
+  return base ? `${base}${normalized}` : normalized;
+}
+
+export function resolveAssetUrl(url: string): string {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('data:')
+  ) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('/api/uploads/')) {
+    return apiUrl(trimmed);
+  }
+  if (trimmed.startsWith('/')) {
+    const base = String((import.meta as { env?: Record<string, string> }).env?.BASE_URL || '/');
+    const prefix = base.endsWith('/') ? base.slice(0, -1) : base;
+    return `${prefix}${trimmed}`;
+  }
+  return trimmed;
+}
+
 export function copyTextToClipboard(text: string): void {
   try {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {

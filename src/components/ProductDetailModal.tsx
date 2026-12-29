@@ -7,6 +7,7 @@ import {
   buildProductOrderMessage,
   copyTextToClipboard,
   isSafeMediaUrl,
+  resolveAssetUrl,
 } from '../types';
 import { TikTokIcon } from './TikTokButton';
 
@@ -108,7 +109,7 @@ export function ProductDetailModal({
           {resolvedImageUrl && !imgError ? (
             <>
               <img
-                src={resolvedImageUrl}
+                src={resolveAssetUrl(resolvedImageUrl)}
                 alt={isSimulated ? `زجاجة عطور ابن مصر - ${product.nameAr}` : product.nameAr}
                 referrerPolicy="no-referrer"
                 onError={() => setImgError(true)}
@@ -155,7 +156,7 @@ export function ProductDetailModal({
             )}
             <div className="flex items-center gap-2.5 pt-2">
               <img
-                src={STORE_ASSETS.brandBottle}
+                src={resolveAssetUrl(STORE_ASSETS.brandBottle)}
                 alt="هوية عطور ابن مصر"
                 className="w-7 h-7 rounded-sm object-cover object-center border border-[#c9a24b]/45 shrink-0"
               />

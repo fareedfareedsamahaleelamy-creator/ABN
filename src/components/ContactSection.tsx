@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ExternalLink, MapPin, Phone, Send } from 'lucide-react';
-import { STORE_ASSETS, STORE_CONTACT, copyTextToClipboard } from '../types';
+import { STORE_ASSETS, STORE_CONTACT, copyTextToClipboard, resolveAssetUrl } from '../types';
 import { TikTokIcon } from './TikTokButton';
 
 export function ContactSection() {
@@ -34,7 +34,7 @@ export function ContactSection() {
           <div className="flex items-center gap-4 p-3 rounded-xl bg-[#141418] border border-[#c9a24b]/30 self-start md:self-auto shrink-0">
             <div className="w-24 aspect-[5/4] rounded-lg overflow-hidden border border-[#c9a24b]/40 bg-[#0b0b0d]">
               <img
-                src={STORE_ASSETS.brandBottle}
+                src={resolveAssetUrl(STORE_ASSETS.brandBottle)}
                 alt={`زجاجة ${STORE_CONTACT.brandAr}`}
                 className="w-full h-full object-cover object-center"
               />

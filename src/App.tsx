@@ -4,7 +4,10 @@ import type { CartItem, Category, PerfumeSize, Product } from './types';
 import {
   STORE_ASSETS,
   STORE_CONTACT,
+  apiUrl,
+  resolveAssetUrl,
 } from './types';
+import { CATALOG_SNAPSHOT } from './data/catalogSnapshot';
 import { Navbar, type NavTarget } from './components/Navbar';
 import { ProductCard } from './components/ProductCard';
 import { ProductDetailModal } from './components/ProductDetailModal';
@@ -54,7 +57,7 @@ function detectTrafficSource(): string {
 function sendVisitEvent(payload: { page: string; productId?: string }): void {
   if (isAdminPath()) return;
   try {
-    void fetch('/api/analytics/visit', {
+    void fetch(apiUrl('/api/analytics/visit'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       keepalive: true,
@@ -102,6 +105,7 @@ export default function App() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isAdminRoute, setIsAdminRoute] = useState<boolean>(() => isAdminPath());
   const visitSentRef = useRef(false);
+  const apiAvailableRef = useRef<boolean | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [sectionFilter, setSectionFilter] = useState<'all' | string>('all');
@@ -118,18 +122,28 @@ export default function App() {
   const fetchStore = useCallback(async () => {
     try {
       setLoadError('');
-      const res = await fetch('/api/store');
-      if (!res.ok) {
-        throw new Error('Failed to load catalog');
+      const res = await fetch(apiUrl('/api/store'));
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        throw new Error('Store API unavailable');
       }
       const data = (await res.json()) as {
         categories?: Category[];
         products?: Product[];
       };
-      setCategories(Array.isArray(data.categories) ? data.categories : []);
-      setProducts(Array.isArray(data.products) ? data.products : []);
+      if (!Array.isArray(data.categories) || !Array.isArray(data.products)) {
+        throw new Error('Invalid store payload');
+      }
+      apiAvailableRef.current = true;
+      setCategories(data.categories);
+      setProducts(data.products);
     } catch {
-      setLoadError('تعذر تحميل بيانات المتجر حاليًا. يرجى تحديث الصفحة.');
+      // On static deployments (e.g. GitHub Pages) where Express /api/store is not running,
+      // serve the exact bundled mirror of data/store.json so all products still display cleanly.
+      apiAvailableRef.current = false;
+      setCategories(CATALOG_SNAPSHOT.categories);
+      setProducts(CATALOG_SNAPSHOT.products);
+      setLoadError('');
     } finally {
       setLoading(false);
     }
@@ -148,10 +162,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (isAdminRoute || visitSentRef.current) return;
+    if (isAdminRoute || loading || visitSentRef.current) return;
+    if (apiAvailableRef.current === false) return;
     visitSentRef.current = true;
     sendVisitEvent({ page: '/' });
-  }, [isAdminRoute]);
+  }, [isAdminRoute, loading]);
 
   const openAdminRoute = useCallback(() => {
     if (window.location.pathname !== '/admin') {
@@ -171,7 +186,9 @@ export default function App() {
 
   const openProductDetail = useCallback((product: Product, initialSize: PerfumeSize) => {
     setDetailState({ product, initialSize });
-    sendVisitEvent({ page: `/product/${product.slug}`, productId: product.id });
+    if (apiAvailableRef.current !== false) {
+      sendVisitEvent({ page: `/product/${product.slug}`, productId: product.id });
+    }
   }, []);
 
   useEffect(() => {
@@ -393,7 +410,7 @@ export default function App() {
           {/* Ambient Luxury Backdrop (No bottle baked in) */}
           <div className="absolute inset-0">
             <img
-              src={STORE_ASSETS.heroBackdrop}
+              src={resolveAssetUrl(STORE_ASSETS.heroBackdrop)}
               alt=""
               aria-hidden="true"
               referrerPolicy="no-referrer"
@@ -461,7 +478,7 @@ export default function App() {
                     aria-hidden="true"
                   />
                   <img
-                    src="/assets/aistudio/hero_bottle_transparent.png"
+                    src={resolveAssetUrl('/assets/aistudio/hero_bottle_transparent.png')}
                     alt="زجاجة عطور ابن مصر – EBN MASR PERFUMES"
                     className="relative z-10 max-h-full max-w-full w-auto h-auto object-contain object-center animate-bottle-reveal drop-shadow-[0_28px_46px_rgba(0,0,0,0.85)]"
                   />
@@ -492,7 +509,7 @@ export default function App() {
             <div className="flex items-center gap-3 w-full md:max-w-md">
               <div className="hidden sm:block w-11 h-11 rounded-lg overflow-hidden border border-[#c9a24b]/40 bg-[#0b0b0d] shrink-0">
                 <img
-                  src={STORE_ASSETS.brandBottle}
+                  src={resolveAssetUrl(STORE_ASSETS.brandBottle)}
                   alt="هوية عطور ابن مصر"
                   className="w-full h-full object-cover object-center"
                 />
@@ -602,7 +619,7 @@ export default function App() {
                     <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#141418] border border-[#c9a24b]/30 self-start md:self-auto shrink-0">
                       <div className="w-16 aspect-[5/4] rounded-md overflow-hidden border border-[#c9a24b]/40 bg-[#0b0b0d]">
                         <img
-                          src={STORE_ASSETS.brandBottle}
+                          src={resolveAssetUrl(STORE_ASSETS.brandBottle)}
                           alt="هوية متجر عطور ابن مصر"
                           className="w-full h-full object-cover object-center"
                         />
@@ -630,7 +647,7 @@ export default function App() {
                   ) : (
                     <div className="relative overflow-hidden rounded-2xl border border-[#c9a24b]/25 bg-[#121216] min-h-[260px] flex items-center">
                       <img
-                        src={STORE_ASSETS.originalsBanner}
+                        src={resolveAssetUrl(STORE_ASSETS.originalsBanner)}
                         alt="مكونات عطرية فاخرة - قسم العطور الأصلية"
                         referrerPolicy="no-referrer"
                         className="absolute inset-0 w-full h-full object-cover object-center opacity-55"
@@ -694,7 +711,7 @@ export default function App() {
                     <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#141418] border border-[#c9a24b]/30 self-start md:self-auto shrink-0">
                       <div className="w-16 aspect-[5/4] rounded-md overflow-hidden border border-[#c9a24b]/40 bg-[#0b0b0d]">
                         <img
-                          src={STORE_ASSETS.brandBottle}
+                          src={resolveAssetUrl(STORE_ASSETS.brandBottle)}
                           alt="عبوة عطور ابن مصر"
                           className="w-full h-full object-cover object-center"
                         />
@@ -790,7 +807,7 @@ export default function App() {
           <div className="flex items-center gap-3.5">
             <div className="w-12 aspect-[5/4] rounded-md overflow-hidden border border-[#c9a24b]/45 bg-[#0b0b0d] shrink-0">
               <img
-                src={STORE_ASSETS.brandBottle}
+                src={resolveAssetUrl(STORE_ASSETS.brandBottle)}
                 alt={`هوية ${STORE_CONTACT.brandAr}`}
                 className="w-full h-full object-cover object-center"
               />
